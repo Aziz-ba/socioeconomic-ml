@@ -19,7 +19,9 @@ def prepare_data(df: pd.DataFrame):
     """Extract features and target, removing non-predictive identifiers.
 
     Drops UNIQUE_ID (record key) and insee_code (geographic commune code)
-    before one-hot encoding categorical predictors with drop_first=True.
+    before one-hot encoding categorical predictors. The drop_first=True
+    argument is used to avoid the dummy variable trap by removing the first
+    category of each feature, reducing redundancy.
     """
     target = "target"
     drop_cols = ["UNIQUE_ID", "insee_code"]
