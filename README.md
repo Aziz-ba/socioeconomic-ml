@@ -19,11 +19,13 @@ The script (`src/baseline.py`) loads `data/learn_dataset.csv`, drops identifier 
 
 **Result** (80/20 split, 50k rows, 67 encoded features):
 
-| Metric | Value |
-|--------|-------|
-| R² | **0.68** |
-| MAE | 5.49 |
-| RMSE | 7.19 |
+| Metric | Mean baseline | Random Forest |
+|--------|---------------|---------------|
+| R² | 0.000 | **0.68** |
+| MAE | 9.20 | **5.49** |
+| RMSE | 11.42 | **7.19** |
+
+> The Random Forest cuts MAE by ~40% vs simply predicting the mean - a meaningful improvement that justifies the model.
 
 > The target is a continuous **socio-economic score** (0-92, mean 52.7).
 

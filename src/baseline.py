@@ -2,14 +2,17 @@
 
 Loads the bundled learning set, encodes the categorical features, trains a
 Random Forest regressor and reports R² / MAE / RMSE + top features.
+A DummyRegressor (mean strategy) is trained on the same split to provide a
+meaningful reference: any ML model should beat it.
 
     python src/baseline.py
 """
 import pathlib
 import numpy as np
 import pandas as pd
-from sklearn.model_selection import GridSearchCV, StratifiedKFold
+from sklearn.model_selection import GridSearchCV, StratifiedKFold, train_test_split
 from sklearn.ensemble import RandomForestRegressor
+from sklearn.dummy import DummyRegressor
 from sklearn.metrics import r2_score, mean_absolute_error, mean_squared_error
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -32,6 +35,33 @@ def prepare_data(df: pd.DataFrame):
 
 X, y = prepare_data(df)
 
+print(f"Rows: {len(df):,} | features after encoding: {X.shape[1]}")
+print(f"Target: continuous socio-economic score (mean {y.mean():.1f}, std {y.std():.1f})")
+
+# --- Quick 80/20 split: Dummy vs simple RF ---
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
+
+dummy = DummyRegressor(strategy="mean")
+dummy.fit(X_train, y_train)
+dummy_pred = dummy.predict(X_test)
+dummy_mae = mean_absolute_error(y_test, dummy_pred)
+dummy_rmse = np.sqrt(mean_squared_error(y_test, dummy_pred))
+
+rf = RandomForestRegressor(n_estimators=200, n_jobs=-1, random_state=42)
+rf.fit(X_train, y_train)
+rf_pred = rf.predict(X_test)
+rf_mae = mean_absolute_error(y_test, rf_pred)
+rf_rmse = np.sqrt(mean_squared_error(y_test, rf_pred))
+mae_reduction = (dummy_mae - rf_mae) / dummy_mae * 100
+
+print()
+print(f"{'Metric':<8}  {'Mean baseline':>14}  {'Random Forest':>14}")
+print(f"{'R²':<8}  {r2_score(y_test, dummy_pred):>14.3f}  {r2_score(y_test, rf_pred):>14.3f}")
+print(f"{'MAE':<8}  {dummy_mae:>14.3f}  {rf_mae:>14.3f}")
+print(f"{'RMSE':<8}  {dummy_rmse:>14.3f}  {rf_rmse:>14.3f}")
+print(f"\nMAE reduction vs mean baseline: {mae_reduction:.1f}%")
+
+# --- GridSearchCV for best hyperparameters ---
 y_binned = pd.qcut(y, q=10, labels=False)
 skf = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
 
@@ -39,9 +69,6 @@ param_grid = {
     "n_estimators": [50, 100, 200],
     "max_depth": [10, 20, None],
 }
-
-print(f"Rows: {len(df):,} | features after encoding: {X.shape[1]}")
-print(f"Target: continuous socio-economic score (mean {y.mean():.1f}, std {y.std():.1f})")
 
 print("\nRunning GridSearchCV for RandomForestRegressor...")
 grid_search = GridSearchCV(
