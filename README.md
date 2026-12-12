@@ -32,6 +32,10 @@ The script (`src/baseline.py`) loads `data/learn_dataset.csv`, drops identifier 
 ### 💡 Insight - what drives the score
 **Age and sex dominate.** `CURRENT_AGE` (0.46) and `SEX` (0.20) alone account for ~two-thirds of the model's feature importance; occupation, activity sector, degree and family type fill in the rest. A simple tree-based baseline already explains **~68% of the variance** - a strong reference point before the more elaborate models in the notebooks.
 
+`src/baseline.py` saves this breakdown as a chart (`outputs/feature_importance.png`) after each run:
+
+![Top 10 feature importances](outputs/feature_importance.png)
+
 ---
 
 ## 🧱 Data

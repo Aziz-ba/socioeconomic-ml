@@ -10,6 +10,7 @@ meaningful reference: any ML model should beat it.
 import pathlib
 import numpy as np
 import pandas as pd
+import matplotlib.pyplot as plt
 from sklearn.model_selection import GridSearchCV, StratifiedKFold, train_test_split
 from sklearn.ensemble import RandomForestRegressor
 from sklearn.dummy import DummyRegressor
@@ -31,6 +32,19 @@ def prepare_data(df: pd.DataFrame):
     X = pd.get_dummies(df.drop(columns=[target] + drop_cols), drop_first=True)
     y = df[target]
     return X, y
+
+
+def save_feature_chart(importances: pd.Series, out_path: pathlib.Path, top_n: int = 10):
+    """Save a horizontal bar chart of the top-N feature importances to out_path."""
+    top = importances.head(top_n).iloc[::-1]
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    fig, ax = plt.subplots(figsize=(8, 5))
+    ax.barh(top.index, top.values, color="#4C72B0")
+    ax.set_xlabel("Feature importance")
+    ax.set_title(f"Top {top_n} features driving the socio-economic score")
+    fig.tight_layout()
+    fig.savefig(out_path, dpi=150)
+    plt.close(fig)
 
 
 X, y = prepare_data(df)
@@ -92,3 +106,7 @@ best_model = grid_search.best_estimator_
 imp = pd.Series(best_model.feature_importances_, index=X.columns).sort_values(ascending=False)
 print("\nTop 10 features driving the score:")
 print(imp.head(10).round(3).to_string())
+
+chart_path = ROOT / "outputs" / "feature_importance.png"
+save_feature_chart(imp, chart_path)
+print(f"\nSaved feature importance chart to {chart_path.relative_to(ROOT)}")
